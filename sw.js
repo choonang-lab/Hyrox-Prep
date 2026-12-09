@@ -1,4 +1,4 @@
-const CACHE = 'hyrox-v243';
+const CACHE = 'hyrox-v244';
 
 // On install — skip waiting so new SW activates immediately
 self.addEventListener('install', () => self.skipWaiting());
@@ -15,6 +15,8 @@ self.addEventListener('activate', event => {
 // Network-first: always try to fetch fresh from network,
 // fall back to cache only if offline
 self.addEventListener('fetch', event => {
+  // v244: only this site's GETs. GitHub backup calls (api.github.com, with the token) are never cached.
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request)
       .then(response => {
