@@ -1246,8 +1246,8 @@ textarea.sh-in{min-height:96px;resize:vertical;line-height:1.45;}
   <div class="header-inner">
     <div class="logo">
       <h1>The <span>Rebuild</span></h1>
-      <div class="ver">VERSION 242</div>
-      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 242</strong></p>
+      <div class="ver">VERSION 243</div>
+      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 243</strong></p>
       <button type="button" id="raceCountdown" class="race-chip" onclick="showProgress()" aria-label="Rehab progress"></button>
     </div>
     <div class="header-btns">
@@ -3974,6 +3974,7 @@ function renderVitalsTab(){
     const seg=(f,cur)=>'<div class="tdy-seg vt-5" id="v-'+f+'" role="group">'+[1,2,3,4,5].map(n=>'<button type="button" aria-pressed="'+(cur===n)+'" onclick="vitalsSetRating(\''+f+'\','+n+')">'+n+'</button>').join('')+'</div>';
     const inp=(id,lab,val,unit,ph,step)=>'<label class="vt-f"><span>'+lab+'</span><div><input class="vt-in" id="'+id+'" type="number" inputmode="decimal" step="'+(step||'any')+'" placeholder="'+ph+'" value="'+(val??'')+'">'+(unit?'<small>'+unit+'</small>':'')+'</div></label>';
     h+='<section class="tdy-card" aria-label="This morning"><div class="tdy-head"><h2>This morning</h2><span>'+(te?'Editing':lbl(now))+'</span></div>'
+      +'<div class="vt-row vt-hk"><button class="wk-btn" type="button" onclick="document.getElementById(\'v-hk-file\').click()">Fill from Health</button><input id="v-hk-file" type="file" accept=".json,application/json" multiple hidden onchange="vitalsFromHealth(this)"><small>Pick today’s Health export file. Pick several to fill past days.</small></div>'
       +'<div class="vt-grid">'+inp('v-rhr','Resting HR',e.rhr,'bpm','–')+inp('v-hrv','HRV',e.hrv,'ms','–')
       +'<label class="vt-f"><span>Sleep</span><div><input class="vt-in" id="v-sleep-h" type="number" inputmode="numeric" min="0" max="14" placeholder="h" value="'+(e.sleep!=null?Math.floor(e.sleep):'')+'"><input class="vt-in" id="v-sleep-m" type="number" inputmode="numeric" min="0" max="59" step="5" placeholder="m" value="'+(e.sleep!=null?Math.round((e.sleep%1)*60):'')+'"></div></label>'
       +inp('v-weight','Weight',e.weight,'kg','–','0.1')+'</div>'
@@ -4058,6 +4059,62 @@ function vitalsToggleTravel(){
   window._vitalsRatings.travel=!window._vitalsRatings.travel;
   const btn=document.getElementById('v-travel-btn');
   if(btn)btn.setAttribute('aria-pressed',String(window._vitalsRatings.travel));
+}
+
+/* v243: fill RHR, HRV, sleep and weight from a Health Auto Export JSON file (one file per day).
+   HRV = average of the readings taken while asleep (the overnight number); falls back to the day's average.
+   Past days only fill EMPTY fields, so numbers already logged are never overwritten. */
+function hkTime(s){var m=String(s||'').match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ([+-]\d\d)(\d\d)$/);return m?new Date(m[1]+'T'+m[2]+m[3]+':'+m[4]):new Date(s);}
+function hkParse(txt,name){
+  var d=JSON.parse(txt),ms=(d&&d.data&&d.data.metrics)||[],by={};
+  ms.forEach(function(m){by[m.name]=m;});
+  var rows=function(k){return (by[k]&&by[k].data)||[];};
+  var fm=String(name||'').match(/(\d{4}-\d\d-\d\d)/);
+  var sl=rows('sleep_analysis').filter(function(x){return x.totalSleep>0;}).sort(function(a,b){return b.totalSleep-a.totalSleep;})[0];
+  var date=fm?fm[1]:(sl?String(sl.sleepEnd||sl.date).slice(0,10):null);
+  if(!date){var any=rows('resting_heart_rate')[0]||rows('heart_rate_variability')[0];date=any?String(any.date).slice(0,10):null;}
+  if(!date)return null;
+  var onDay=function(x){return String(x.date).slice(0,10)===date;};
+  var out={date:date,rhr:null,hrv:null,sleep:null,weight:null};
+  var rh=rows('resting_heart_rate').filter(onDay);if(rh.length)out.rhr=Math.round(rh[rh.length-1].qty);
+  if(sl)out.sleep=Math.round(sl.totalSleep*100)/100;
+  var hv=rows('heart_rate_variability'),night=[];
+  if(sl){var a=hkTime(sl.sleepStart).getTime(),b=hkTime(sl.sleepEnd).getTime()+3600000;night=hv.filter(function(x){var t=hkTime(x.date).getTime();return t>=a&&t<=b;});}
+  var use=night.length?night:hv.filter(onDay);
+  if(use.length)out.hrv=Math.round(use.reduce(function(t,x){return t+x.qty;},0)/use.length);
+  var wm=by.weight_body_mass,wt=rows('weight_body_mass').filter(onDay);
+  if(wt.length){var w=wt[wt.length-1].qty;if(wm&&/lb/i.test(wm.units||''))w=w*0.45359237;out.weight=Math.round(w*10)/10;}
+  return out;
+}
+async function vitalsFromHealth(inp){
+  var files=Array.prototype.slice.call(inp.files||[]);inp.value='';
+  if(!files.length)return;
+  var today=todayStr(),got=[];
+  for(var i=0;i<files.length;i++){try{var r=hkParse(await files[i].text(),files[i].name);if(r)got.push(r);}catch(e){}}
+  if(!got.length){showToast('Could not read that file. Pick a Health Auto Export JSON file');return;}
+  var vitals=loadVitals(),added=0,filled=0,todayHit=null,changed=false;
+  got.forEach(function(r){
+    if(r.date===today){todayHit=r;return;}
+    var e=vitals.find(function(v){return v.date===r.date;}),isNew=!e;
+    if(!e)e={date:r.date,rhr:null,hrv:null,weight:null,sleep:null,energy:null,soreness:null,travel:false};
+    var ch=false;['rhr','hrv','sleep','weight'].forEach(function(k){if(e[k]==null&&r[k]!=null){e[k]=r[k];ch=true;}});
+    if(isNew&&ch){vitals.push(e);added++;changed=true;}else if(ch){filled++;changed=true;}
+  });
+  if(changed){vitals.sort(function(a,b){return a.date.localeCompare(b.date);});saveVitals(vitals);}
+  var keep=Object.assign({},window._vitalsRatings||{});
+  if(changed){renderVitalsTab();window._vitalsRatings=keep;['energy','soreness'].forEach(function(f){document.querySelectorAll('#v-'+f+' button').forEach(function(b,j){b.setAttribute('aria-pressed',String(j+1===keep[f]));});});var tb=document.getElementById('v-travel-btn');if(tb)tb.setAttribute('aria-pressed',String(!!keep.travel));}
+  var msg=[],miss=[];
+  if(todayHit){
+    var set=function(id,v){var el=document.getElementById(id);if(el&&v!=null)el.value=v;};
+    set('v-rhr',todayHit.rhr);set('v-hrv',todayHit.hrv);set('v-weight',todayHit.weight);
+    if(todayHit.sleep!=null){var hh=Math.floor(todayHit.sleep),mm=Math.round((todayHit.sleep-hh)*60);if(mm===60){hh++;mm=0;}set('v-sleep-h',hh);set('v-sleep-m',mm);}
+    [['rhr','RHR'],['hrv','HRV'],['sleep','sleep'],['weight','weight']].forEach(function(p){if(todayHit[p[0]]==null)miss.push(p[1]);});
+    msg.push('Today filled'+(miss.length?' (no '+miss.join(', ')+' in the file)':'')+'. Add energy and soreness, then Save');
+  }
+  if(added)msg.push(added+' past day'+(added>1?'s':'')+' added');
+  if(filled)msg.push(filled+' past day'+(filled>1?'s':'')+' filled in');
+  if(!msg.length)msg.push('Nothing new: those days were already logged');
+  showToast(msg.join(' · '));
 }
 
 function vitalsLogToday(){
