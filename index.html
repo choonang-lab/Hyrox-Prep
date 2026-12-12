@@ -1353,8 +1353,8 @@ button.tdy-chip{position:relative;}
   <div class="header-inner">
     <div class="logo">
       <h1>The <span>Rebuild</span></h1>
-      <div class="ver">VERSION 248</div>
-      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 248</strong></p>
+      <div class="ver">VERSION 249</div>
+      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 249</strong></p>
       <button type="button" id="raceCountdown" class="race-chip" onclick="showProgress()" aria-label="Rehab progress"></button>
     </div>
     <div class="header-btns">
@@ -3835,6 +3835,14 @@ function ghErr(st){return ({401:'token rejected (expired or mistyped)',403:'toke
 function ghB64e(str){var b=new TextEncoder().encode(str),s='';for(var i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
 function ghB64d(s){var bin=atob(s.replace(/\s/g,'')),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u);}
 function ghHash(str){var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return str.length+':'+h;}
+/* v249: today's session as a small read-only list for the Today hub (todo.json beside the backup; the backup itself is too big to read on every open). */
+function rbTodo(){var ctx=todayCtx();if(!ctx)return null;var ds=tKey(ctx.week,ctx.day),d=getDate(ctx.week,ctx.day),p=function(x){return String(x).padStart(2,'0');};
+  var items=workouts.filter(function(x){return x.week===ctx.week&&x.day===ctx.day&&tTier(x.movement)!=='BONUS';}).map(function(w){return {t:tName(w.movement),must:tTier(w.movement)==='FLOOR',done:tStatus(w,ds)==='done'};});
+  return {at:new Date().toISOString(),day:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),items:items};}
+async function ghPutTodo(g){try{var td=rbTodo();if(!td)return;var u=ghUrl(g).replace(/[^\/]+$/,'todo.json');
+  var r=await fetch(u+'?t='+Date.now(),{headers:ghHdr(g),cache:'no-store'}),sha=r.ok?(await r.json()).sha:null;
+  var body={message:'Today list '+td.at,content:ghB64e(JSON.stringify({todo:td}))};if(sha)body.sha=sha;
+  await fetch(u,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},ghHdr(g)),body:JSON.stringify(body)});}catch(e){}}
 async function ghGet(g){
   var r=await fetch(ghUrl(g)+'?t='+Date.now(),{headers:ghHdr(g),cache:'no-store'});
   if(r.status===404)return null;if(!r.ok)throw new Error(ghErr(r.status));
@@ -3853,7 +3861,7 @@ function ghSoon(){if(!ghOn())return;clearTimeout(_ghT);_ghT=setTimeout(function(
 async function ghPush(force){
   if(!ghOn()||!navigator.onLine)return;
   if(_ghBusy){_ghAgain=true;return;}
-  var b=rbBundle(),cmp=JSON.stringify(Object.assign({},b,{savedAt:0})),h=ghHash(cmp);
+  var b=rbBundle(),cmp=JSON.stringify(Object.assign({},b,{savedAt:0})),td0=rbTodo(),h=ghHash(cmp+'|'+(td0?td0.day:''));
   if(!force&&localStorage.getItem(GHH)===h)return;
   _ghBusy=true;ghSay('Backing up…');var g=ghCfg();
   try{
@@ -3864,7 +3872,7 @@ async function ghPush(force){
       var body={message:'Backup '+b.savedAt,content:ghB64e(JSON.stringify(b))};if(cur)body.sha=cur.sha;
       var r=await fetch(ghUrl(g),{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},ghHdr(g)),body:JSON.stringify(body)});
       if(r.ok){localStorage.setItem(GHH,h);localStorage.setItem(GHH+'_at',b.savedAt);try{localStorage.setItem('rebuild_last_backup',b.savedAt);}catch(e){}
-        ghSay('Backed up to GitHub '+ghAgo(b.savedAt)+'.');if(typeof bkLabel==='function')bkLabel();return;}
+        ghSay('Backed up to GitHub '+ghAgo(b.savedAt)+'.');if(typeof bkLabel==='function')bkLabel();ghPutTodo(g);return;}
       if(r.status!==409&&r.status!==422)throw new Error(ghErr(r.status));
     }
     throw new Error('kept conflicting, try again');
