@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#FFFFFF">
 <script>
 /* v216 theme: data-theme on <html> is always "light" or "dark" (Auto resolves it from the system setting and follows changes).
@@ -637,7 +637,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-si
   --shadow-sm:none;--shadow:none;--shadow-lg:none;--shadow-toast:0 4px 16px rgba(0,0,0,.18);}
 [data-domain="health"]{--accent:var(--accent-health);--accent-soft:var(--accent-health-soft);}
 body{background:var(--bg);}
-.site-header{padding:10px 16px 8px;padding-top:calc(env(safe-area-inset-top,0px) + 28px);} /* clear the iOS status-bar blur band (reaches ~20pt below the safe area) */
+.site-header{padding:10px 16px 8px;padding-top:calc(env(safe-area-inset-top,0px) * 1.3 + 10px);} /* solid status bar (v248): inset is 0, so 10px. If iOS still runs it translucent (inset ~62), this clears the ~20pt blur band below it. */
 .logo h1{font-family:var(--font-body);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text);}
 .logo h1 span{background:none;color:var(--accent);padding:0;border-radius:0;}
 .logo .ver{font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:.06em;margin-top:2px;}
@@ -1068,7 +1068,7 @@ body{background:var(--bg);}
 .bn button:focus-visible,.bn summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 @media (prefers-reduced-motion:reduce){.bn-sec>summary svg{transition:none;}}
 /* ═══ Log screen header (v221) ═══ */
-.dl-header{flex-direction:column;align-items:stretch;gap:4px;padding:8px 16px 12px;padding-top:calc(env(safe-area-inset-top,0px) + 26px);background:var(--bg);}
+.dl-header{flex-direction:column;align-items:stretch;gap:4px;padding:8px 16px 12px;padding-top:calc(env(safe-area-inset-top,0px) * 1.3 + 8px);background:var(--bg);}
 .dl-hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px;}
 .dl-header .dl-back{background:var(--surface);border:1px solid var(--border);border-radius:999px;min-height:38px;padding:0 14px 0 8px;font-size:14.5px;}
 .dl-hact{display:flex;align-items:center;gap:8px;}
@@ -1353,8 +1353,8 @@ button.tdy-chip{position:relative;}
   <div class="header-inner">
     <div class="logo">
       <h1>The <span>Rebuild</span></h1>
-      <div class="ver">VERSION 247</div>
-      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 247</strong></p>
+      <div class="ver">VERSION 248</div>
+      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 248</strong></p>
       <button type="button" id="raceCountdown" class="race-chip" onclick="showProgress()" aria-label="Rehab progress"></button>
     </div>
     <div class="header-btns">
