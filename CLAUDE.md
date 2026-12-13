@@ -1,5 +1,7 @@
 # CLAUDE.md — Hyrox Training PWA
 
+> **Read `~/app-kit/APPS.md` first** (on the owner's Mac): how the apps connect, one session per app, the `todo.json` contract for the Today hub, privacy and token rules. Update it if this change alters how apps connect.
+
 Project context and working conventions for Claude Code. **Read this fully before any edit.**
 
 > **Session continuity:** read [`HANDOFF.md`](HANDOFF.md) for the current project state, decisions, rationale, open items, and the weekly log-review/calibration loop. This `CLAUDE.md` holds stable architecture/conventions; `HANDOFF.md` holds the live working context.
