@@ -1,4 +1,4 @@
-const CACHE = 'hyrox-v252';
+const CACHE = 'hyrox-v253';
 
 // On install — skip waiting so new SW activates immediately
 self.addEventListener('install', () => self.skipWaiting());
