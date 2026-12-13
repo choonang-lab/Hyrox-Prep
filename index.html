@@ -764,6 +764,7 @@ body{background:var(--bg);}
 .dl-tier.t-floor{background:var(--accent-bg);color:var(--accent);}
 .dl-tier.t-goal{background:var(--surface2);color:var(--text2);}
 .dl-tier.t-bonus{background:var(--surface2);color:var(--muted);}
+.dl-tier.t-steps{background:var(--surface2);color:var(--muted);}
 .dl-name{font-family:var(--font-body);font-weight:700;font-size:17px;line-height:1.25;overflow-wrap:anywhere;}
 .dl-ex.focus .dl-name{font-size:24px;line-height:1.15;}
 .dl-dose{font-size:14px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere;}
@@ -1159,6 +1160,21 @@ textarea.sh-in{min-height:96px;resize:vertical;line-height:1.45;}
 .tdy-steps{display:flex;align-items:center;gap:10px;}
 .tdy-steps .pg-in{width:120px;}
 .tdy-steps small{color:var(--muted);font-size:12px;line-height:1.3;}
+/* v251 weekly steps card: one accent, no red, no streak */
+.stp-card .tdy-head span b{color:var(--text);font-variant-numeric:tabular-nums;}
+.stp-track{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;margin:2px 0 12px;}
+.stp-track i{display:block;height:100%;background:var(--accent);border-radius:99px;}
+.stp-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px;}
+.stp-d{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.stp-v{font-size:11px;color:var(--text2);font-variant-numeric:tabular-nums;min-height:14px;}
+.stp-bar{width:100%;max-width:26px;height:40px;border-radius:7px;background:var(--surface2);display:flex;align-items:flex-end;overflow:hidden;}
+.stp-bar i{display:block;width:100%;background:var(--accent);opacity:.75;border-radius:7px;}
+.stp-l{font-size:11px;color:var(--muted);font-weight:600;}
+.stp-d.sel .stp-l{color:var(--text);}
+.stp-d.sel .stp-bar{box-shadow:inset 0 0 0 1.5px var(--accent);}
+.stp-line{font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.4;}
+.stp-card .tdy-steps{margin-bottom:12px;}
+.stp-in{width:120px;}
 .tdy-chipsel{display:flex;flex-wrap:wrap;gap:6px;}
 .tdy-chipsel button{border:1.5px solid var(--border);background:var(--surface);border-radius:999px;min-height:36px;padding:0 12px;font-size:13px;cursor:pointer;color:var(--text2) !important;}
 .tdy-chipsel button[aria-pressed="true"]{background:var(--t-amber-soft);border-color:var(--t-amber);color:var(--t-amber) !important;font-weight:600;}
@@ -1353,8 +1369,8 @@ button.tdy-chip{position:relative;}
   <div class="header-inner">
     <div class="logo">
       <h1>The <span>Rebuild</span></h1>
-      <div class="ver">VERSION 250</div>
-      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 250</strong></p>
+      <div class="ver">VERSION 251</div>
+      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 251</strong></p>
       <button type="button" id="raceCountdown" class="race-chip" onclick="showProgress()" aria-label="Rehab progress"></button>
     </div>
     <div class="header-btns">
@@ -3671,7 +3687,10 @@ function buildExport(){
     let knee=null;i.items.forEach(w=>{const c=(w.checks||{})[i.ds];if(c&&c.knee)knee=c.knee;});
     if(knee)ln('Knee: swelling '+(knee.sw||'–')+' · stairs pain '+(typeof knee.stairs==='number'?knee.stairs+'/10':'–'));
     let steps=null,back=null;i.items.forEach(w=>{const c=(w.checks||{})[i.ds];if(c&&typeof c.steps==='number')steps=c.steps;if(c&&c.back&&typeof c.back.pain==='number')back=c.back;});
-    if(steps!=null)ln('Steps: '+steps.toLocaleString('en-GB'));
+    const swk=i.items.some(w=>tTier(w.movement)==='STEPS');
+    if(swk){const sp=stepsWeek(i.m.num),upto=sp.days.slice(0,((i.d.getDay()+6)%7)+1).reduce((a,d)=>a+(d.v||0),0);
+      ln('Steps: '+(steps!=null?steps.toLocaleString('en-GB'):'not entered')+' · week so far '+upto.toLocaleString('en-GB')+' of 60,000');}
+    else if(steps!=null)ln('Steps: '+steps.toLocaleString('en-GB'));
     if(back)ln('Back: '+back.pain+'/10'+(back.trig&&back.trig.length?' · set off by '+back.trig.join(', ').toLowerCase():'')+(back.leg&&back.leg!=='no'?' · LEG SYMPTOMS '+back.leg:back.leg==='no'?' · no leg symptoms':''));
     const groups=i.tiered?[['FLOOR','MUST DO'],['GOAL','GOAL'],['BONUS','EXTRAS'],['OTHER','OTHER']]:null;
     const put=w=>{
@@ -3685,7 +3704,7 @@ function buildExport(){
         ln('      log '+(e.timestamp||'')+(sets?' · sets '+sets:'')+(e.rpe?' · RPE '+e.rpe:'')+(e.duration?' · '+e.duration:'')+(e.notes?' · "'+e.notes+'"':''));});
     };
     if(!i.items.length){ln('  Nothing planned');return;}
-    if(groups)groups.forEach(([k,lab])=>{const ws=i.items.filter(w=>{const t=tTier(w.movement);return k==='OTHER'?!/^(FLOOR|GOAL|BONUS)$/.test(t):t===k;});if(!ws.length)return;ln(' '+lab);ws.forEach(put);});
+    if(groups)groups.forEach(([k,lab])=>{const ws=i.items.filter(w=>{const t=tTier(w.movement);return k==='OTHER'?!/^(FLOOR|GOAL|BONUS|STEPS)$/.test(t):t===k;});if(!ws.length)return;ln(' '+lab);ws.forEach(put);});
     else i.items.forEach(put);
   });
   // vitals
@@ -3838,7 +3857,9 @@ function ghB64d(s){var bin=atob(s.replace(/\s/g,'')),u=new Uint8Array(bin.length
 function ghHash(str){var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return str.length+':'+h;}
 /* v249: today's session as a small read-only list for the Today hub (todo.json beside the backup; the backup itself is too big to read on every open). */
 function rbTodo(){var ctx=todayCtx();if(!ctx)return null;var ds=tKey(ctx.week,ctx.day),d=getDate(ctx.week,ctx.day),p=function(x){return String(x).padStart(2,'0');};
-  var items=workouts.filter(function(x){return x.week===ctx.week&&x.day===ctx.day&&tTier(x.movement)!=='BONUS';}).map(function(w){return {t:tName(w.movement),must:tTier(w.movement)==='FLOOR',done:tStatus(w,ds)==='done'};});
+  var items=workouts.filter(function(x){return x.week===ctx.week&&x.day===ctx.day&&tTier(x.movement)!=='BONUS'&&tTier(x.movement)!=='STEPS';}).map(function(w){return {t:tName(w.movement),must:tTier(w.movement)==='FLOOR',done:tStatus(w,ds)==='done'};});
+  // v251: weekly steps appear only when the week is behind pace (see stepsPace); otherwise they stay off the daily list.
+  if(stepsWeek(ctx.week).has){var sp=stepsPace(ctx.week,ctx.day);if(sp.behind)items.push({t:'Steps: '+sp.tot.toLocaleString('en-GB')+' of 60,000 this week',sub:sp.left===1?'About '+sp.per.toLocaleString('en-GB')+' today finishes the week':'About '+sp.per.toLocaleString('en-GB')+' a day for the '+sp.left+' days left',must:false,done:false});}
   return {at:new Date().toISOString(),day:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),items:items};}
 async function ghPutTodo(g){try{var td=rbTodo();if(!td)return;var u=ghUrl(g).replace(/[^\/]+$/,'todo.json');
   var r=await fetch(u+'?t='+Date.now(),{headers:ghHdr(g),cache:'no-store'}),sha=r.ok?(await r.json()).sha:null;
@@ -4685,8 +4706,8 @@ function cueHTML(w,openHow){
     +'<details class="dl-full"><summary>Full notes</summary><div class="dl-cue">'+tEsc(w.cue)+'</div></details></details>';
 }
 function tEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function tTier(mv){var m=(mv||'').match(/^(FLOOR|GOAL|BONUS)\b/);return m?m[1]:'GOAL';}
-function tName(mv){return (mv||'').replace(/^(FLOOR|GOAL|BONUS)\s*[—–-]\s*/,'');}
+function tTier(mv){var m=(mv||'').match(/^(FLOOR|GOAL|BONUS|STEPS)\b/);return m?m[1]:'GOAL';}
+function tName(mv){return (mv||'').replace(/^(FLOOR|GOAL|BONUS|STEPS)\s*[—–-]\s*/,'');}
 function tKey(week,day){return getDate(week,day).toISOString().slice(0,10);}
 function tStatus(w,ds){var c=(w.checks||{})[ds];return c?(c.status||(c.done?'done':'none')):'none';}
 function tFloorDone(week,day){var f=workouts.filter(function(x){return x.week===week&&x.day===day&&/^FLOOR/.test(x.movement||'');});var k=tKey(week,day);return f.length>0&&f.every(function(x){return tStatus(x,k)==='done';});}
@@ -4756,7 +4777,7 @@ function bpSaveEv(){
 }
 function bpDel(t){if(!confirm('Delete this episode?'))return;bpStore(bpLoad().filter(function(e){return e.t!==t;}));bpRender();if(activeWeek==='today')renderToday();}
 function bpFillEvening(day){
-  var w=workouts.find(function(x){return /^FLOOR/.test(x.movement||'')&&/10,000 Steps/.test(x.movement||'')&&bpDay(getDate(x.week,x.day))===day;});if(!w)return;
+  var w=workouts.find(function(x){return isStepsRow(x)&&bpDay(getDate(x.week,x.day))===day;});if(!w)return;
   var evs=bpOn(day);if(!evs.length)return;var ds=tKey(w.week,w.day);w.checks=w.checks||{};var c=w.checks[ds]||(w.checks[ds]={done:false,notes:'',status:'none'});
   var b=c.back||{},mx=Math.max.apply(null,evs.map(function(e){return e.pain;}));
   if(typeof b.pain!=='number'||b.pain<mx)b.pain=mx;
@@ -4764,11 +4785,39 @@ function bpFillEvening(day){
   var lg=evs.find(function(e){return e.leg==='left'||e.leg==='right';});if(lg&&(!b.leg||b.leg==='no'))b.leg=lg.leg;
   c.back=b;persist();
 }
-function tEodHTML(w,ds){
+// v251: steps are a WEEKLY target (owner, 13 Dec 2026): 60,000 across Monday to Sunday, so non-commute days need no
+// pacing. From W36 the plan carries one 'STEPS — Weekly 60k' row a day. STEPS is its own tier: outside Must do, the
+// rings, the floor streak and Catch up, so a short day is never a miss. checks[ds].steps = that day's count.
+// The old 'FLOOR — 10,000 Steps' rows (W33 to W35) keep their daily ticks and render exactly as before.
+var STEPS_WK=60000;
+function isStepsRow(w){var m=(w&&w.movement)||'';return /^STEPS\b/.test(m)||(/^FLOOR/.test(m)&&/10,000 Steps/.test(m));}
+function stepsWeek(week){var days=T_DAYS.map(function(dn){var w=workouts.find(function(x){return x.week===week&&x.day===dn&&tTier(x.movement)==='STEPS';});
+    var c=w?((w.checks||{})[tKey(week,dn)]||{}):{};return {day:dn,w:w,v:(typeof c.steps==='number')?c.steps:null};});
+  return {days:days,tot:days.reduce(function(a,d){return a+(d.v||0);},0),has:days.some(function(d){return !!d.w;})};}
+// Pace through the days BEFORE this one: behind only if the week so far is under 60,000 x (days gone)/7.
+function stepsPace(week,day){var s=stepsWeek(week),i=Math.max(0,T_DAYS.indexOf(day)),left=7-i,need=Math.max(0,STEPS_WK-s.tot);
+  return {tot:s.tot,need:need,left:left,per:Math.ceil(need/left/100)*100,behind:need>0&&s.tot<STEPS_WK*i/7,met:need===0,days:s.days};}
+function stepsK(n){return n>=1000?(Math.round(n/100)/10)+'k':String(n);}
+function tStepsCard(w,W,D){
+  var ds=tKey(W,D),p=stepsPace(W,D),c=((w.checks||{})[ds])||{},v=(typeof c.steps==='number')?c.steps:null;
+  var ctx=todayCtx(),isToday=!!(ctx&&ctx.week===W&&ctx.day===D),pct=Math.min(100,Math.round(100*p.tot/STEPS_WK));
+  var line=p.met?'Week met. Anything more is a bonus.'
+    :(p.tot===0&&D==='Monday')?'About 8,600 a day covers it. Commute days do most of the work.'
+    :p.left===1?'About '+p.per.toLocaleString('en-GB')+' '+(isToday?'today':'on '+D)+' finishes the week.'
+    :'About '+p.per.toLocaleString('en-GB')+' a day finishes it, '+p.left+' days left counting '+(isToday?'today':D)+'.';
+  var strip='<div class="stp-strip" aria-hidden="true">'+p.days.map(function(d){var h=d.v==null?0:Math.max(6,Math.min(100,Math.round(100*d.v/13000)));
+      return '<div class="stp-d'+(d.day===D?' sel':'')+'"><span class="stp-v">'+(d.v==null?'–':stepsK(d.v))+'</span><span class="stp-bar"><i style="height:'+h+'%"></i></span><span class="stp-l">'+d.day.charAt(0)+'</span></div>';}).join('')+'</div>';
+  return '<section class="tdy-card stp-card'+(p.met?' met':'')+'" aria-label="Steps this week"><div class="tdy-head"><h2>Steps</h2><span><b>'+p.tot.toLocaleString('en-GB')+'</b> of 60,000 this week</span></div>'
+    +'<div class="stp-track" role="progressbar" aria-valuemin="0" aria-valuemax="60000" aria-valuenow="'+p.tot+'" aria-label="Steps this week"><i style="width:'+pct+'%"></i></div>'
+    +strip+'<div class="stp-line">'+line+'</div>'
+    +'<div class="tdy-steps"><input class="pg-in stp-in" type="text" inputmode="numeric" autocomplete="off" placeholder="–" value="'+(v==null?'':v.toLocaleString('en-GB'))+'" aria-label="Steps on '+D+'" onchange="todayEod(\''+w.id+'\',\'steps\',this.value)"><small>'+(isToday?'Steps today':'Steps on '+D)+', from the Health app. Fill it in the evening.</small></div>'
+    +tEodHTML(w,ds,true)+'</section>';
+}
+function tEodHTML(w,ds,nodose){
   var c=((w.checks||{})[ds])||{},b=c.back||{},st=(typeof c.steps==='number')?c.steps:'';
   var pain=(typeof b.pain==='number')?b.pain:'–',trig=b.trig||[];
   var _n=bpOn(bpDay(getDate(w.week,w.day))).length;
-  var h='<div class="tdy-dose">'+tEsc(w.sets)+'</div><div class="tdy-check">'+(_n?'<div class="tdy-lab">'+_n+(_n===1?' episode':' episodes')+' logged today. Soreness is set to your worst; change it if the day felt different.</div>':'')+'<div><div class="tdy-lab">Low back soreness today, 0–10</div><div class="tdy-step"><button type="button" aria-label="Lower" onclick="todayEod(\''+w.id+'\',\'pain\',-1)">−</button><output>'+pain+'</output><button type="button" aria-label="Higher" onclick="todayEod(\''+w.id+'\',\'pain\',1)">+</button><small>0 is none</small></div></div>';
+  var h=(nodose?'':'<div class="tdy-dose">'+tEsc(w.sets)+'</div>')+'<div class="tdy-check">'+(_n?'<div class="tdy-lab">'+_n+(_n===1?' episode':' episodes')+' logged today. Soreness is set to your worst; change it if the day felt different.</div>':'')+'<div><div class="tdy-lab">Low back soreness today, 0–10</div><div class="tdy-step"><button type="button" aria-label="Lower" onclick="todayEod(\''+w.id+'\',\'pain\',-1)">−</button><output>'+pain+'</output><button type="button" aria-label="Higher" onclick="todayEod(\''+w.id+'\',\'pain\',1)">+</button><small>0 is none</small></div></div>';
   if(typeof b.pain==='number'&&b.pain>0){
     h+='<div><div class="tdy-lab">What set it off? Tap all that apply</div><div class="tdy-chipsel">'+BACK_TRIG.map(function(t){var on=trig.indexOf(t)>=0;
         return '<button type="button" aria-pressed="'+on+'" onclick="todayEod(\''+w.id+'\',\'trig\',\''+t+'\')">'+t+'</button>';}).join('')+'</div></div>'
@@ -4783,7 +4832,8 @@ function todayEod(id,field,val){
   var ds=tKey(w.week,w.day);if(!w.checks)w.checks={};if(!w.checks[ds])w.checks[ds]={done:false,notes:'',status:'none'};
   var c=w.checks[ds],b=c.back||{};
   if(field==='steps'){var s=String(val).replace(/[^0-9]/g,'');if(s===''){delete c.steps;}else{c.steps=parseInt(s,10);
-      if(c.steps>=10000&&c.status!=='done'){c.status='done';c.done=true;}}}
+      if(tTier(w.movement)!=='STEPS'&&c.steps>=10000&&c.status!=='done'){c.status='done';c.done=true;}}
+    if(tTier(w.movement)==='STEPS'){c.status=(typeof c.steps==='number')?'done':'none';c.done=c.status==='done';}}
   if(field==='pain'){var p=(typeof b.pain==='number')?b.pain:(val<0?1:0);b.pain=Math.max(0,Math.min(10,p+val));if(b.pain===0){delete b.trig;delete b.leg;}}
   if(field==='trig'){var t=b.trig||[],i=t.indexOf(val);if(i>=0)t.splice(i,1);else t.push(val);b.trig=t;}
   if(field==='leg'){b.leg=(b.leg===val)?undefined:val;}
@@ -4802,7 +4852,7 @@ var WK_IC={
  del:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/></svg>',
  down:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
 };
-var WK_TIER={FLOOR:'Must do',GOAL:'Goal',BONUS:'Bonus'};
+var WK_TIER={FLOOR:'Must do',GOAL:'Goal',BONUS:'Bonus',STEPS:'Weekly'};
 function wkDay(week,day,tiered){
   var ds=tKey(week,day),d=getDate(week,day);d.setHours(0,0,0,0);var now=new Date();now.setHours(0,0,0,0);
   var when=d<now?'past':(d>now?'future':'today');
@@ -5056,6 +5106,8 @@ function renderToday(){
   } else if(!dw.length){
     h+='<section class="tdy-card"><div class="tdy-rest"><b>Nothing planned.</b>This day has no entries yet.</div></section>';
   }
+  var stp=dw.find(function(w){return tTier(w.movement)==='STEPS';});
+  if(stp) h+=tStepsCard(stp,W,D);
   if(bonus.length){
     var bd=bonus.filter(function(w){return tStatus(w,ds)==='done';}).length;
     h+='<section class="tdy-bonus"><button class="tdy-btoggle" type="button" aria-expanded="'+(!!_tBonusOpen)+'" onclick="todayBonus()"><span>If you have time · '+bonus.length+(bd?' · '+bd+' done':'')+'</span>'
@@ -5151,7 +5203,7 @@ var PROG_DEFS=[
  ]},
  {grp:'CONSISTENCY',sub:'the one that rebuilds the habit',items:[
    {k:'__streak',label:'FLOOR streak (target 30 days)',max:30,target:30,unit:'d',auto:true},
-   {k:'steps',n:'Daily step average',hint:'',label:'Daily step average (target 10,000)',max:10000,target:10000}
+   {k:'steps',n:'Daily step average',hint:'60,000 a week',label:'Daily step average (target 8,600, which is 60,000 a week)',max:10000,target:8600}
  ]}
 ];
 function progPct(it,v){
@@ -5238,7 +5290,7 @@ function pgHeat(){
   });
   return {html:h+'</div>',ok:ok,past:past};}
 function pgEodRecs(){var m={};
-  workouts.forEach(function(w){if(!/^FLOOR/.test(w.movement||''))return;Object.keys(w.checks||{}).forEach(function(d){var c=w.checks[d]||{};
+  workouts.forEach(function(w){if(!/^(FLOOR|STEPS)\b/.test(w.movement||''))return;Object.keys(w.checks||{}).forEach(function(d){var c=w.checks[d]||{};
     if(typeof c.steps==='number'){(m[d]=m[d]||{d:d}).steps=c.steps;}
     if(c.back&&typeof c.back.pain==='number'){var r=(m[d]=m[d]||{d:d});r.pain=c.back.pain;r.trig=c.back.trig||[];r.leg=c.back.leg;}});});
   return Object.keys(m).sort().map(function(d){return m[d];});}
@@ -5310,7 +5362,7 @@ function renderProgressTab(){
     var avg=wk.length?Math.round(wk.reduce(function(a,r){return a+r.pain;},0)/wk.length*10)/10:null;
     h+='<div class="pg-row" style="margin-top:8px"><div><div class="pg-n">Last 7 days</div><div class="pg-s">'+(avg!=null?'Average '+avg+'/10':'')+(top.length?' · mostly '+top.map(function(t){return t.toLowerCase()+' ('+tc[t]+')';}).join(', '):'')+'</div></div></div>';
     if(legs)h+='<div class="tdy-eodnote" style="margin-top:6px">Leg symptoms on '+legs+' of the last 7 days. Tell your physio.</div>';
-  }else h+='<div class="pg-empty">Log your back on the 10,000 Steps row on Today each evening. It needs two days to draw a line.</div>';
+  }else h+='<div class="pg-empty">Log your back on the steps card on Today each evening. It needs two days to draw a line.</div>';
   h+=pgBackEpisodes(today,day)+'</section>';
   // ---- consistency
   var sk=floorStreak(),hm=pgHeat(),spct=Math.min(100,sk/30*100);
