@@ -1353,8 +1353,8 @@ button.tdy-chip{position:relative;}
   <div class="header-inner">
     <div class="logo">
       <h1>The <span>Rebuild</span></h1>
-      <div class="ver">VERSION 249</div>
-      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 249</strong></p>
+      <div class="ver">VERSION 250</div>
+      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 250</strong></p>
       <button type="button" id="raceCountdown" class="race-chip" onclick="showProgress()" aria-label="Rehab progress"></button>
     </div>
     <div class="header-btns">
@@ -3828,7 +3828,8 @@ function rsApply(){
    wiped phone), the sheet then offers Restore from GitHub first, or Back up anyway. */
 var GHK='rebuild_gh',GHH='rebuild_gh_hash',_ghBusy=false,_ghAgain=false,_ghT=null,_ghMsg='';
 function ghCfg(){try{return JSON.parse(localStorage.getItem(GHK))||{};}catch(e){return {};}}
-function ghOn(){var g=ghCfg();return !!(g.owner&&g.repo&&g.token);}
+function ghPublic(r){return /^(hyrox-prep|hyrox)$/i.test(String(r||'').trim());}   // the public app repo: never a backup target
+function ghOn(){var g=ghCfg();return !!(g.owner&&g.repo&&g.token)&&!ghPublic(g.repo);}
 function ghUrl(g){return 'https://api.github.com/repos/'+encodeURIComponent(g.owner)+'/'+encodeURIComponent(g.repo)+'/contents/'+(g.path||'rebuild.json');}
 function ghHdr(g,raw){return {'Authorization':'Bearer '+g.token,'Accept':raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};}
 function ghErr(st){return ({401:'token rejected (expired or mistyped)',403:'token has no write access to this repo',404:'repo not found, or the token does not cover it',409:'conflict, will retry',422:'GitHub rejected the file'})[st]||('GitHub error '+st);}
@@ -3890,10 +3891,11 @@ function ghOpen(){var g=ghCfg(),e=function(x){return tEsc(x||'');};
   shOpen('ghSheet');}
 function ghVals(){var g=ghCfg(),o=document.getElementById('gh-owner').value.trim(),r=document.getElementById('gh-repo').value.trim(),t=document.getElementById('gh-token').value.trim();
   g.owner=o;g.repo=r;if(t)g.token=t;localStorage.setItem(GHK,JSON.stringify(g));return g;}
-async function ghSave(){var g=ghVals();if(!ghOn()){ghSay('Fill in account, repo and token.');return;}
-  if(/^(hyrox-prep|hyrox)$/i.test(g.repo)){ghSay('That is the public app repo. Use the private one ending in -data.');return;}
+async function ghSave(){if(ghPublic(document.getElementById('gh-repo').value)){ghSay('That is the public app repo. Use the private one ending in -data.');return;}
+  var g=ghVals();if(!ghOn()){ghSay('Fill in account, repo and token.');return;}
   localStorage.removeItem(GHH);await ghPush(false);ghLabel();}
-async function ghRestore(){var g=ghVals();if(!ghOn()){ghSay('Fill in account, repo and token.');return;}
+async function ghRestore(){if(ghPublic(document.getElementById('gh-repo').value)){ghSay('That is the public app repo. Use the private one ending in -data.');return;}
+  var g=ghVals();if(!ghOn()){ghSay('Fill in account, repo and token.');return;}
   ghSay('Reading GitHub…');
   try{var cur=await ghGet(g);if(!cur||!cur.data){ghSay('No backup in that repo yet.');return;}
     if(!rsFrom(cur.data,'GitHub backup',null)){ghSay('The file on GitHub is not a Rebuild backup.');return;}
