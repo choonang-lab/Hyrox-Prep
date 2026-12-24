@@ -16,8 +16,10 @@
     var dark=t==='dark'||(t==='auto'&&!!(mq&&mq.matches));
     document.documentElement.setAttribute('data-theme',dark?'dark':'light');
     var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute('content',dark?'#1A1F1D':'#FFFFFF');
-    var b=document.getElementById('themeBtn');if(b)b.textContent='Appearance: '+({auto:'Auto',dark:'Dark',light:'Light'}[t]||'Auto');
+    var bs=document.querySelectorAll('.theme-opt');for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',String(bs[i].getAttribute('data-theme-opt')===t));
   }
+  window.__setTheme=function(v){t=(v==='light'||v==='dark')?v:'auto';try{localStorage.setItem('rebuild_theme',t);}catch(e){}apply();};
+  window.__getTheme=function(){return t;};
   window.cycleTheme=function(){t={auto:'dark',dark:'light',light:'auto'}[t]||'auto';try{localStorage.setItem('rebuild_theme',t);}catch(e){}apply();};
   if(mq){if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply);}
   apply();document.addEventListener('DOMContentLoaded',apply);
@@ -1363,32 +1365,45 @@ button.tdy-chip{position:relative;}
 :root[data-theme="dark"] [style*=";color:#B45309"],:root[data-theme="dark"] [style^="color:#B45309"]{color:#E59A52 !important;}
 :root[data-theme="dark"] [style*=";color:#6B6860"],:root[data-theme="dark"] [style^="color:#6B6860"]{color:#A8A59D !important;}
 :root[data-theme="dark"] [style*="color:#633806"]{color:#E2AA55 !important;}
+
+/* ═══ v262 App Kit shell: no fixed top bar, More tab, 44px taps ═══ */
+.site-header{display:none !important;}
+#mainContent{padding-top:calc(env(safe-area-inset-top,0px) + 8px) !important;}
+.tabbar{grid-template-columns:repeat(5,1fr);}
+.tabbar .tab{font-size:12px;gap:2px;}
+.tabbar .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.tdy .race-chip{align-self:flex-start;margin-top:10px;}
+.tdy-viewing{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 12px;border-radius:var(--radius-md);background:var(--accent-bg);color:var(--text);font-size:14px;}
+.tdy-viewing b{font-weight:700;}
+.more .mo-s{margin:2px 0 12px;font-size:13.5px;line-height:1.45;color:var(--muted);}
+.more .mo-btns{display:flex;flex-wrap:wrap;gap:8px;}
+.more .mo-btns .wk-btn{min-height:var(--tap-min);flex:1 1 auto;}
+.more .tdy-head .bk-age{font-size:13px;color:var(--muted);text-align:right;}
+.more .tdy-head .bk-age.due{color:var(--t-amber);font-weight:600;}
+.more .mo-theme{margin-top:8px;}
+.more .mo-theme button{min-height:var(--tap-min);font-size:14px;}
+/* 44px taps without changing the drawing: invisible ::after hit areas */
+.tdy-link::after{inset:-15px -4px !important;}
+.tdy-name{position:relative;}
+.tdy-name::after{content:'';position:absolute;inset:-12px 0;}
+.wk-in{position:relative;}
+.wk-in::after{content:'';position:absolute;inset:-13px 0;}
+.tdy-head .tdy-link::after{inset:-15px -10px !important;}
+.dl-pill,.sh-pill,.tdy-chipsel button{position:relative;}
+.dl-pill::after,.sh-pill::after,.tdy-chipsel button::after{content:'';position:absolute;inset:-3px 0;}
+.tdy-dbtn{position:relative;}
+.tdy-dbtn::after{content:'';position:absolute;inset:0 -3px;}
+.pg-cpd>summary,.bn-why>summary,.dl-how summary{min-height:var(--tap-min);box-sizing:border-box;}
+.bn-why>summary{display:flex;align-items:center;}
+.dl-full summary{min-height:var(--tap-min);display:flex;align-items:center;}
+.vt-h{grid-template-columns:44px minmax(0,1fr) 44px;}
+.vt-h .wk-ic{width:44px;}
+.bp-ev .wk-ic{position:relative;}
+.bp-ev .wk-ic::after{content:'';position:absolute;inset:-5px;}
 </style>
 </head>
 <body data-view="today">
-<header class="site-header">
-  <div class="header-inner">
-    <div class="logo">
-      <h1>The <span>Rebuild</span></h1>
-      <div class="ver">VERSION 261</div>
-      <p>Knee rehab · Handstand · Muscle-up · <strong style="color:var(--accent)">BUILD 261</strong></p>
-      <button type="button" id="raceCountdown" class="race-chip" onclick="showProgress()" aria-label="Rehab progress"></button>
-    </div>
-    <div class="header-btns">
-      <div class="hmenu-wrap">
-        <button class="hbtn" aria-label="More actions" onclick="toggleHMenu(event)">&#8943;</button>
-        <div class="hmenu" id="hMenu" style="display:none">
-          <button onclick="loadFile();closeHMenu()">&#8593; Restore from backup</button>
-          <button onclick="saveFile();closeHMenu()">&#8595; Save backup<small class="bk-age" id="bkAge"></small></button>
-          <button onclick="closeHMenu();ghOpen()">GitHub backup<small class="bk-age" id="ghAge"></small></button>
-          <button onclick="openExport();closeHMenu()">Export for review</button>
-          <button onclick="closeHMenu();showBench()">Benchmarks</button>
-          <button id="themeBtn" onclick="cycleTheme()">Appearance: Auto</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</header>
+<div class="logo build-src" hidden aria-hidden="true"><div class="ver">VERSION 261</div><strong style="color:var(--accent)">BUILD 261</strong></div>
 <div class="storage-banner" id="storageBanner">
   <span><strong>Auto-save unavailable</strong> — Safari blocks local storage when opening files directly. Use <strong>Save backup</strong> after logging sessions, then <strong>Restore from backup</strong> next time.</span>
   <button onclick="saveFile()">Save backup now</button>
@@ -1454,7 +1469,7 @@ button.tdy-chip{position:relative;}
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<nav class="tabbar" id="tabbar" aria-label="App sections"><button class="tab" type="button" data-view="today" onclick="showToday(true)"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Today</button><button class="tab" type="button" data-view="week" onclick="goWeekTab()"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Week</button><button class="tab" type="button" data-view="progress" onclick="showProgress()"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V11M10 19V6M16 19v-5M21 19H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Progress</button><button class="tab" type="button" data-view="vitals" onclick="showVitals()"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Vitals</button></nav>
+<nav class="tabbar" id="tabbar" aria-label="App sections"><button class="tab" type="button" data-view="today" onclick="showToday(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button><button class="tab" type="button" data-view="week" onclick="goWeekTab()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Week</button><button class="tab" type="button" data-view="progress" onclick="showProgress()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</button><button class="tab" type="button" data-view="vitals" onclick="showVitals()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Vitals</button><button class="tab" type="button" data-view="more" onclick="showMore()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button></nav>
 <div class="card-overlay" id="cardOverlay" onclick="collapseCard()"></div>
 <script>
 const WEEK2_MON=new Date(2026,3,20);
@@ -1462,6 +1477,7 @@ const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunda
 const DAY_IDX={Monday:0,Tuesday:1,Wednesday:2,Thursday:3,Friday:4,Saturday:5,Sunday:6};
 function getDate(week,dayName){const d=new Date(WEEK2_MON);d.setDate(d.getDate()+(week-2)*7+DAY_IDX[dayName]);return d;}
 function fmtDate(d){return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});}
+function fmtDay(d){return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];}
 function isToday(d){const t=new Date();return d.getFullYear()===t.getFullYear()&&d.getMonth()===t.getMonth()&&d.getDate()===t.getDate();}
 function isPast(d){const t=new Date();t.setHours(0,0,0,0);return d<t;}
 const WEEKS_META=[{num:2,label:'Week 2',sub:'DVSN Block'},{num:3,label:'Week 3',sub:'Solo Return'},{num:4,label:'Week 4',sub:'Benchmark'},{num:5,label:'Week 5',sub:'Ski & Engine'},{num:6,label:'Week 6',sub:'Solo Block Begins'},{num:7,label:'Week 7',sub:'Strength Build 1'},{num:8,label:'Week 8',sub:'Strength Build 2'},{num:9,label:'Week 9',sub:'Strength Build 3'},{num:10,label:'Week 10',sub:'Strength Build 4'},{num:11,label:'Week 11',sub:'Block 1 Peak'},{num:12,label:'Week 12',sub:'Block 1 Exit Test'},{num:13,label:'Week 13',sub:'Sled Introduction'},{num:14,label:'Week 14',sub:'Sled Build 1'},{num:15,label:'Week 15',sub:'Sled Build 2'},{num:16,label:'Week 16',sub:'Sled Build 3'},{num:17,label:'Week 17',sub:'Race Spec + Compromised Run'},{num:18,label:'Week 18',sub:'Race Spec Peak'},{num:19,label:'Week 19',sub:'Block 2 Deload'},{num:20,label:'Week 20',sub:'Block 2 Exit Test'},{num:21,label:'Week 21',sub:'Block 3 Entry'},{num:22,label:'Week 22',sub:'Block 3A Peak'},{num:30,label:'Week 30',sub:'Rehab Week 1'},{num:31,label:'Week 31',sub:'Rehab Week 2'},{num:32,label:'Week 32',sub:'Tiered Rebuild'},{num:33,label:'Week 33',sub:'Rebalanced Week'},{num:34,label:'Week 34',sub:'Coach Back on Friday'},{num:35,label:'Week 35',sub:'Checkpoint Test Week'},{num:36,label:'Week 36',sub:'Pull Height · Solo Friday'},{num:37,label:'Week 37',sub:'Easy Start · Christmas'}];
@@ -2956,7 +2972,7 @@ function showStorageWarning(){if(_storageOk)return;const b=document.getElementBy
 
 let activeWeek=0,editingId=null,copyingWid=null,dayLogState=null;
 
-function render(){renderNav();if(activeWeek==='today'){renderToday();return;}renderMain();}
+function render(){renderNav();if(activeWeek==='today'){renderToday();return;}if(activeWeek==='more'){showMore();return;}renderMain();}
 function renderNav(){
   var nav=document.getElementById('weekNav'); if(!nav)return;
   var ctx=todayCtx(); var cur=ctx?ctx.week:null;
@@ -3449,7 +3465,7 @@ function updateDayLogProgress(dw,dateStr){
   const total=dw?dw.length:(dayLogState?workouts.filter(x=>x.week===dayLogState.week&&x.day===dayLogState.day).length:0);
   const ds=dateStr||dayLogState?.dateStr||'';
   const done=workouts.filter(x=>x.checks?.[ds]?.done&&(dw?dw.some(d=>d.id===x.id):(x.week===dayLogState?.week&&x.day===dayLogState?.day))).length;
-  const _base=dayLogState?`${fmtDate(getDate(dayLogState.week,dayLogState.day))} · Week ${dayLogState.week}`:'';
+  const _base=dayLogState?`${fmtDay(getDate(dayLogState.week,dayLogState.day))} · Week ${dayLogState.week}`:'';
   const chips=document.getElementById('dlChips');
   if(focusId&&dayLogState){var _fw=workouts.find(x=>x.id===focusId);var _st=_fw?getExStatus(_fw,ds):'none';
     document.getElementById('dlProgress').textContent=_base;
@@ -3859,7 +3875,7 @@ function saveFile(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download=`hyrox-backup-${new Date().toISOString().slice(0,10)}.json`;
   a.click();try{localStorage.setItem('rebuild_last_backup',new Date().toISOString());}catch(e){}
-  showToast('Backup saved. Upload it to Drive.');if(activeWeek==='today'&&typeof renderToday==='function')renderToday();
+  showToast('Backup saved. Upload it to Drive.');if(activeWeek==='today'&&typeof renderToday==='function')renderToday();else if(activeWeek==='more')showMore();
 }
 // v225: Restore never overwrites newer work. It shows what the file holds next to what the phone holds, asks, then
 // MERGES: per date, the phone's record wins if it is marked (done/partial/skip/moved or has notes); otherwise the
@@ -4023,8 +4039,29 @@ function ghForget(){var g=ghCfg();delete g.token;localStorage.setItem(GHK,JSON.s
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
 
 
+function setThemePref(v){if(window.__setTheme)window.__setTheme(v);syncThemeBtns();}
+function syncThemeBtns(){var p=window.__getTheme?window.__getTheme():'auto';document.querySelectorAll('.theme-opt').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-theme-opt')===p));});}
+/* v262 kit shell: More tab replaces the header menu. Same actions, same functions, nothing new stored. */
+function showMore(){
+  ['vitalsView','benchView','progressView'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
+  activeWeek='more';setView('more');renderNav();
+  var seg=['auto','light','dark'].map(function(v){return '<button type="button" class="theme-opt" data-theme-opt="'+v+'" aria-pressed="false" onclick="setThemePref(\''+v+'\')">'+v.charAt(0).toUpperCase()+v.slice(1)+'</button>';}).join('');
+  var bv=((document.querySelector('.logo .ver')||{}).textContent||'').replace(/\D/g,'');
+  var card=function(t,age,sub,btns){return '<section class="tdy-card mo-card" aria-label="'+t+'"><div class="tdy-head"><h2>'+t+'</h2>'+(age?'<span class="bk-age" id="'+age+'"></span>':'')+'</div><p class="mo-s">'+sub+'</p><div class="mo-btns">'+btns+'</div></section>';};
+  document.getElementById('mainContent').innerHTML='<div class="tdy more" id="moreView">'
+    +'<section><div class="tdy-sub eyebrow">Settings and backup</div><h1 class="tdy-day">More</h1></section>'
+    +card('Benchmarks','','Your Hyrox 2026 numbers and targets, on hold until the April 2027 decision.','<button class="wk-btn" type="button" onclick="showBench()">Open Benchmarks</button>')
+    +card('Export for review','','Your recent logs as text, ready to paste into a review.','<button class="wk-btn" type="button" onclick="openExport()">Export for review</button>')
+    +card('GitHub backup','ghAge','Backs up by itself to your private repo a few seconds after you log. GitHub account, private repo and token are set here.','<button class="wk-btn" type="button" onclick="ghOpen()">Open GitHub backup</button>')
+    +card('Backup file','bkAge','A second copy you keep yourself. Restoring shows you a check before anything changes. Deleting the home-screen icon deletes this app’s data.','<button class="wk-btn pri" type="button" onclick="saveFile()">Save backup file</button><button class="wk-btn" type="button" onclick="loadFile()">Restore from file</button>')
+    +'<section class="tdy-card mo-card" aria-label="Theme"><div class="tdy-head"><h2>Theme</h2></div><div class="tdy-seg mo-theme" role="group" aria-label="Theme">'+seg+'</div></section>'
+    +(bv?'<p class="tdy-build">The Rebuild · build v'+bv+'</p>':'')
+    +'</div>';
+  if(typeof bkLabel==='function')bkLabel();if(typeof ghLabel==='function')ghLabel();syncThemeBtns();
+  window.scrollTo({top:0,behavior:'instant'});
+}
 function showBench(){
-  setView('week');
+  setView('more');
   var _pv=document.getElementById('progressView');if(_pv)_pv.style.display='none';
   activeWeek='bench';
   renderNav();
@@ -4263,7 +4300,7 @@ function renderVitalsTab(){
   const te=vitals.find(v=>v.date===today);
   const R=(te&&vitals.length>=2)?calcReadiness(te,vitals):null;
   const now=new Date();
-  const lbl=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  const lbl=d=>fmtDay(d);
   let h='<section><div class="tdy-sub eyebrow">'+lbl(now)+' · log after waking</div><h1 class="tdy-day">Vitals</h1></section>';
 
   // ---- readiness
@@ -4814,7 +4851,7 @@ var _tSel, _tOpen, _tBonusOpen, _showArchive, _lastWeek;
 var T_CHECK='<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 6.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var T_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 function setView(v){document.body.dataset.view=v;updateTabbar();setTimeout(function(){if(typeof syncHeaderOffsets==='function')syncHeaderOffsets();},0);}
-function updateTabbar(){var v=document.body.dataset.view||'week';document.querySelectorAll('#tabbar .tab').forEach(function(t){var tv=t.getAttribute('data-view');if(tv===v||(tv==='week'&&v==='bench'))t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});}
+function updateTabbar(){var v=document.body.dataset.view||'week';document.querySelectorAll('#tabbar .tab').forEach(function(t){var tv=t.getAttribute('data-view');if(tv===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});}
 function toggleArchive(){_showArchive=!_showArchive;renderNav();}
 function todayCtx(){var now=new Date();now.setHours(0,0,0,0);var names=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   for(var i=0;i<WEEKS_META.length;i++){var m=WEEKS_META[i];var mon=getDate(m.num,'Monday');mon.setHours(0,0,0,0);var diff=Math.round((now-mon)/86400000);if(diff>=0&&diff<7)return{week:m.num,day:names[now.getDay()]};}
@@ -5061,7 +5098,7 @@ function renderWeekView(wm){
   var nums=WEEKS_META.map(function(m){return m.num;}),ix=nums.indexOf(week);
   var rel=week===cur?'This week':(cur&&week===cur-1)?'Last week':(cur&&week===cur+1)?'Next week':(week<30?'2026 Hyrox archive':'');
   var h='<div class="tdy wk" id="weekView">';
-  h+='<div class="wk-top"><div><div class="tdy-sub eyebrow">'+(_wkEdit?'Editing · changes save as you go':fmtDate(mon)+' – '+fmtDate(sun)+' · '+tEsc(wm.sub))+'</div><h1 class="tdy-day">'+tEsc(wm.label)+'</h1></div>'
+  h+='<div class="wk-top"><div><div class="tdy-sub eyebrow">'+(_wkEdit?'Editing · changes save as you go':(mon.getMonth()===sun.getMonth()?fmtDay(mon).replace(/ [A-Z][a-z]+$/,''):fmtDay(mon))+' – '+fmtDay(sun)+' · '+tEsc(wm.sub))+'</div><h1 class="tdy-day">'+tEsc(wm.label)+'</h1></div>'
     +(_wkEdit?'<button class="wk-btn pri" type="button" onclick="wkEditMode(false)">Done</button>':'<button class="wk-btn" type="button" onclick="wkEditMode(true)">Edit week</button>')+'</div>';
   if(!_wkEdit){
     h+='<div class="tdy-weekbar"><button class="tdy-arrow" type="button" aria-label="Previous week" onclick="wkShift(-1)"'+(ix<=0?' disabled':'')+'>&#8249;</button><span>'+rel
@@ -5211,7 +5248,9 @@ function renderToday(){
   var kt=kneeTrend(), streak=floorStreak();
   var h='';
   if(!ctx) h+='<div class="tdy-banner">Today falls outside the plan, so this shows Week '+W+'.</div>';
-  h+='<section><div class="tdy-sub eyebrow">'+fmtDate(date)+' · Week '+W+(focus?' · '+tEsc(focus):'')+rel+'</div><h1 class="tdy-day">'+tEsc(D)+'</h1>'
+  h+='<section><div class="tdy-sub eyebrow">'+fmtDay(date)+' · Week '+W+(focus?' · '+tEsc(focus):'')+rel+'</div><h1 class="tdy-day">The Rebuild</h1>'
+    +'<button type="button" id="raceCountdown" class="race-chip" onclick="showProgress()" aria-label="Rehab progress"></button>'
+    +((!isToday&&ctx)?'<div class="tdy-viewing" role="status"><span>Viewing <b>'+tEsc(D)+'</b>'+rel+'</span><button class="tdy-link" type="button" onclick="showToday(true)">Back to today</button></div>':'')
     +'<div class="tdy-chips"><span class="tdy-chip streak">Floor streak <b>'+streak+'</b> '+(streak===1?'day':'days')+'</span>'
     +(kt?'<span class="tdy-chip">Knee <b style="font-family:inherit;font-size:13px">'+kt+'</b></span>':'')
     +((isToday&&bkDue())?'<button class="tdy-chip bk" type="button" onclick="saveFile()">'+bkChip()+'</button>':'')
@@ -5249,6 +5288,7 @@ function renderToday(){
   var bv=((document.querySelector('.logo .ver')||{}).textContent||'').replace(/\D/g,'');
   if(bv) h+='<p class="tdy-build">The Rebuild · build v'+bv+'</p>';
   main.innerHTML='<div class="tdy" id="todayView">'+h+'</div>';
+  if(typeof updateRaceCountdown==='function')updateRaceCountdown();
 }
 
 
