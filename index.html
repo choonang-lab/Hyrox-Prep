@@ -932,9 +932,6 @@ body{background:var(--bg);}
 .pg-key i.miss{border-radius:3px;background:var(--t-amber-soft);border:1.5px solid var(--t-amber);}
 .pg-key i.skip{border-radius:3px;border:1.5px dashed var(--border2);}
 .pg-empty{font-size:13.5px;color:var(--muted);background:var(--surface2);border-radius:10px;padding:12px;margin-top:6px;line-height:1.4;}
-.pg-big{display:flex;align-items:baseline;gap:8px;margin:4px 0 8px;}
-.pg-big b{font-family:var(--font-body);font-weight:800;font-size:40px;line-height:1;color:var(--t-amber);font-variant-numeric:tabular-nums;}
-.pg-big span{font-size:14px;color:var(--muted);}
 .pg-heat{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));gap:5px;align-items:center;margin-top:14px;}
 .pg-heat .hd{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;}
 .pg-heat .wl{font-size:11.5px;color:var(--muted);white-space:nowrap;}
@@ -1244,13 +1241,12 @@ body{font-family:var(--font-body);}
 .wk-day,.bn-sec{border-radius:var(--radius-lg);}
 .tdy-banner,.tdy-cue,.dl-cue,.wk-stat,.pg-3>div,.pg-empty,.vt-sum>div,.vt-empty,.vt-miss,.bn-stats>div,.bn-why>div,.sh-note,.sh-edited,.gh-st,.mv-rule,.rs-ok,.tdy-eodnote,.vt-hd{border-radius:var(--radius-md);}
 /* Counts in the system face with tabular numerals */
-.tdy-chip b,.tdy-dbtn .dn,.wk-big,.wk-d b,.pg-3 b,.pg-big b,.pg-cp b,.pg-in,.vt-sig b,.vt-in,.vt-sum b,.vt-hd b,.bn-stats b,.bn-pri>b,.sh-day b,.tdy-step output,.bp-pain button,.vt-5 button{font-variant-numeric:tabular-nums;}
+.tdy-chip b,.tdy-dbtn .dn,.wk-big,.wk-d b,.pg-3 b,.pg-cp b,.pg-in,.vt-sig b,.vt-in,.vt-sum b,.vt-hd b,.bn-stats b,.bn-pri>b,.sh-day b,.tdy-step output,.bp-pain button,.vt-5 button{font-variant-numeric:tabular-nums;}
 /* Semantic colours are states, not decoration: the week-count chip and plain counters go neutral */
 .tdy-chip{min-height:32px;}
 button.tdy-chip{position:relative;}
 .tdy-chip.wkc{background:var(--chip);border-color:var(--line);}
 .tdy-chip.wkc b{color:var(--ink);}
-.pg-big b{color:var(--ink);}
 .bn-pri>b{color:var(--muted);}
 .wk-kd.same,.pg-key i.same{background:var(--muted);border-color:var(--muted);}
 .wk-ic.del{color:var(--bad) !important;}
@@ -1401,7 +1397,7 @@ button.tdy-chip{position:relative;}
 </style>
 </head>
 <body data-view="today">
-<div class="logo build-src" hidden aria-hidden="true"><div class="ver">VERSION 270</div><strong style="color:var(--accent)">BUILD 270</strong></div>
+<div class="logo build-src" hidden aria-hidden="true"><div class="ver">VERSION 271</div><strong style="color:var(--accent)">BUILD 271</strong></div>
 <div class="storage-banner" id="storageBanner">
   <span><strong>Auto-save unavailable</strong> — Safari blocks local storage when opening files directly. Use <strong>Save backup</strong> after logging sessions, then <strong>Restore from backup</strong> next time.</span>
   <button onclick="saveFile()">Save backup now</button>
@@ -5406,6 +5402,19 @@ function floorStreak(){
   }
   return s;
 }
+// v271: the 30-day floor target, once reached, stays reached. Returns the day the first run of 30 was completed, or null.
+function floorThirty(){
+  var by={};
+  workouts.forEach(function(w){
+    if(!/^FLOOR/.test(w.movement||''))return;
+    var d=getDate(w.week,w.day);d.setHours(0,0,0,0);var t=d.getTime();
+    if(by[t]===undefined)by[t]=true;
+    if(!tFloorDone(w.week,w.day))by[t]=false;
+  });
+  var ks=Object.keys(by).map(Number).sort(function(a,b){return a-b;}),s=0;
+  for(var i=0;i<ks.length;i++){s=by[ks[i]]?s+1:0;if(s===30)return new Date(ks[i]);}
+  return null;
+}
 var PROG_DEFS=[
  {grp:'INJURY RECOVERY',sub:'left knee - the gate on everything else',items:[
    {k:'swell',n:'Knee swelling',hint:'0 is none, 10 is worst',label:'Knee swelling (0 none to 10 worst)',max:10,invert:true,target:0},
@@ -5426,7 +5435,6 @@ var PROG_DEFS=[
    {k:'wdip',n:'Weighted dip',hint:'1-rep, added load',label:'Weighted dip (target +25kg)',max:25,target:25,unit:'kg'}
  ]},
  {grp:'CONSISTENCY',sub:'the one that rebuilds the habit',items:[
-   {k:'__streak',label:'FLOOR streak (target 30 days)',max:30,target:30,unit:'d',auto:true},
    {k:'steps',n:'Daily step average',hint:'60,000 a week',label:'Daily step average (target 8,600, which is 60,000 a week)',max:10000,target:8600}
  ]}
 ];
@@ -5589,9 +5597,9 @@ function renderProgressTab(){
   }else h+='<div class="pg-empty">Log your back on the steps card on Today each evening. It needs two days to draw a line.</div>';
   h+=pgBackEpisodes(today,day)+'</section>';
   // ---- consistency
-  var sk=floorStreak(),hm=pgHeat(),spct=Math.min(100,sk/30*100);
+  var t30=floorThirty(),hm=pgHeat();
   h+='<section class="tdy-card" aria-label="Consistency"><div class="tdy-head"><h2>Consistency</h2><span>'+(hm.past?hm.ok+' of '+hm.past+' days complete':'')+'</span></div>'
-    +'<div class="pg-big"><b>'+sk+'</b><span>day floor streak · target 30</span></div><div class="tdy-track"><div class="tdy-fill" style="width:'+spct.toFixed(0)+'%"></div></div>'
+    +(t30?'<div class="pg-sub2">30 days in a row, reached '+t30.toLocaleDateString('en-GB',{month:'short',year:'numeric'})+'</div>':'')
     +hm.html
     +'<div class="pg-key"><span><i class="ok"></i>All must-do done</span><span><i class="part"></i>Some</span><span><i class="miss"></i>Missed</span><span><i class="skip"></i>Rest or skipped</span></div>'
     +'</section>';
