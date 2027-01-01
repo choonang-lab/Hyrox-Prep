@@ -1363,6 +1363,10 @@ button.tdy-chip{position:relative;}
 /* ═══ v262 App Kit shell: no fixed top bar, More tab, 44px taps ═══ */
 .site-header{display:none !important;}
 #mainContent{padding-top:calc(env(safe-area-inset-top,0px) + 8px) !important;}
+/* v272: the content scrolls inside #mainContent and the tab bar sits outside it, so tabs work mid-scroll on iPhone */
+html,body{height:100%;overflow:hidden;}
+body{position:fixed;inset:0;min-height:0;display:flex;flex-direction:column;}
+#mainContent{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;}
 .tabbar{grid-template-columns:repeat(5,1fr);}
 .tabbar .tab{font-size:12px;gap:2px;}
 .tabbar .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
@@ -1397,7 +1401,7 @@ button.tdy-chip{position:relative;}
 </style>
 </head>
 <body data-view="today">
-<div class="logo build-src" hidden aria-hidden="true"><div class="ver">VERSION 271</div><strong style="color:var(--accent)">BUILD 271</strong></div>
+<div class="logo build-src" hidden aria-hidden="true"><div class="ver">VERSION 272</div><strong style="color:var(--accent)">BUILD 272</strong></div>
 <div class="storage-banner" id="storageBanner">
   <span><strong>Auto-save unavailable</strong> — Safari blocks local storage when opening files directly. Use <strong>Save backup</strong> after logging sessions, then <strong>Restore from backup</strong> next time.</span>
   <button onclick="saveFile()">Save backup now</button>
@@ -3307,7 +3311,7 @@ function renderCard(w,dim,dateStr){const ds=dateStr||(new Date().toISOString().s
 
 
 
-function switchWeek(n){activeWeek=n;_lastWeek=n;setView('week');var vv=document.getElementById('vitalsView');if(vv)vv.style.display='none';var bv=document.getElementById('benchView');if(bv)bv.style.display='none';var pv=document.getElementById('progressView');if(pv)pv.style.display='none';render();window.scrollTo({top:0,behavior:'instant'});}
+function switchWeek(n){activeWeek=n;_lastWeek=n;setView('week');var vv=document.getElementById('vitalsView');if(vv)vv.style.display='none';var bv=document.getElementById('benchView');if(bv)bv.style.display='none';var pv=document.getElementById('progressView');if(pv)pv.style.display='none';render();toTop();}
 
 
 function openDayLog(week,dayName){
@@ -4090,14 +4094,14 @@ function showMore(){
     +(bv?'<p class="tdy-build">The Rebuild · build v'+bv+'</p>':'')
     +'</div>';
   if(typeof bkLabel==='function')bkLabel();if(typeof ghLabel==='function')ghLabel();syncThemeBtns();
-  window.scrollTo({top:0,behavior:'instant'});
+  toTop();
 }
 function showBench(){
   setView('more');
   var _pv=document.getElementById('progressView');if(_pv)_pv.style.display='none';
   activeWeek='bench';
   renderNav();
-  window.scrollTo({top:0,behavior:'instant'});
+  toTop();
   document.getElementById('mainContent').innerHTML='';
   var vv=document.getElementById('vitalsView');if(vv)vv.style.display='none';
   var bv=document.getElementById('benchView');
@@ -4295,7 +4299,7 @@ function showVitals(){
   var _pv=document.getElementById('progressView');if(_pv)_pv.style.display='none';
   activeWeek='vitals';
   renderNav();
-  window.scrollTo({top:0,behavior:'instant'});
+  toTop();
   document.getElementById('mainContent').innerHTML='';
   var bv=document.getElementById('benchView');if(bv)bv.style.display='none';
   var vv=document.getElementById('vitalsView');
@@ -4569,7 +4573,7 @@ function vitalsLogToday(){
   showToast('Vitals saved ✓');
   _vEdit=false;
   renderVitalsTab();
-  window.scrollTo({top:0,behavior:'instant'});
+  toTop();
 }
 
 function goToTraining(){showToday(true);}
@@ -4882,6 +4886,13 @@ return '<div class="bench-header"><h2>Performance Benchmarks &mdash; 72kg Men&rs
 var _tSel, _tOpen, _tBonusOpen, _showArchive, _lastWeek;
 var T_CHECK='<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 6.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var T_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+// v272: #mainContent scrolls, not the page. iOS swallows a tap made while the PAGE is still gliding, so a tab tapped mid-scroll did nothing.
+// Turning overflow off for a moment ends the glide; otherwise it carries on from the top and lands back down the page.
+var _topT=null;
+function toTop(){var m=document.getElementById('mainContent');if(!m)return;
+  var z=function(){m.scrollTo({top:0,behavior:'instant'});};
+  m.style.overflowY='hidden';z();clearTimeout(_topT);
+  _topT=setTimeout(function(){z();m.style.overflowY='';z();},60);}
 function setView(v){document.body.dataset.view=v;updateTabbar();setTimeout(function(){if(typeof syncHeaderOffsets==='function')syncHeaderOffsets();},0);}
 function updateTabbar(){var v=document.body.dataset.view||'week';document.querySelectorAll('#tabbar .tab').forEach(function(t){var tv=t.getAttribute('data-view');if(tv===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});}
 function toggleArchive(){_showArchive=!_showArchive;renderNav();}
@@ -4892,7 +4903,7 @@ function goWeekTab(){var c=todayCtx();switchWeek(_lastWeek||(c?c.week:MAXWK));}
 function showToday(reset){
   ['vitalsView','benchView','progressView'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
   if(reset||!_tSel){var c=todayCtx();_tSel=c?{week:c.week,day:c.day}:{week:MAXWK,day:'Monday'};}
-  activeWeek='today';setView('today');renderNav();renderToday();window.scrollTo({top:0,behavior:'instant'});
+  activeWeek='today';setView('today');renderNav();renderToday();toTop();
 }
 // v213: concise how-to. brief = short lines split on |, lines starting with a warning sign are safety lines.
 // The full original cue stays one tap away under Full notes, so no rationale or gate is lost.
@@ -5124,7 +5135,7 @@ function wkLine(i){
 function wkShift(d){var nums=WEEKS_META.map(function(m){return m.num;});var j=nums.indexOf(activeWeek)+d;if(j<0||j>=nums.length)return;_wkEdit=false;switchWeek(nums[j]);}
 function wkOpenDay(week,day){_tSel={week:week,day:day};showToday(false);}
 function wkToggleAll(){_wkAll=!_wkAll;render();}
-function wkEditMode(on){_wkEdit=!!on;_wkOpen=null;render();window.scrollTo({top:0,behavior:'instant'});}
+function wkEditMode(on){_wkEdit=!!on;_wkOpen=null;render();toTop();}
 function wkOpenEditDay(day){_wkOpen=(_wkOpen===day)?'':day;render();}
 function wkSet(id,status){
   var w=workouts.find(function(x){return x.id===id;});if(!w)return;
@@ -5446,7 +5457,7 @@ function progPct(it,v){
 }
 function showProgress(){
   setView('progress');
-  activeWeek='progress'; renderNav(); window.scrollTo({top:0,behavior:'instant'});
+  activeWeek='progress'; renderNav(); toTop();
   document.getElementById('mainContent').innerHTML='';
   var bv=document.getElementById('benchView'); if(bv)bv.style.display='none';
   var vv=document.getElementById('vitalsView'); if(vv)vv.style.display='none';
